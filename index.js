@@ -18,6 +18,24 @@ app.use(cookieParser())
 // console.log(process.env.DB_USER)
 // console.log(process.env.DB_PASS)
 
+//middlewares
+const verifyToken=async(req,res,next)=>{
+   const token = req.cookies.token;
+  if(!token){
+    return res.status(401).send({message:"unauthorize"})
+  }
+  jwt.verify(token, process.env.ACCESS_TOKEN_SECRET, (err,decoded)=>{
+    if(err){
+      return res.status(401).send({message: "unauthorize"})
+    }
+    console.log("value in the token", decoded)
+    req.user=decoded
+    next()
+  })
+}
+ 
+
+
 
 
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.mp7na2j.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
@@ -76,9 +94,13 @@ async function run() {
 
     //bookings 
 
-    app.get("/bookings", async(req,res)=>{
+    app.get("/bookings", verifyToken, async(req,res)=>{
    let query = {}
- console.log("tok tok ", req.cookies.token)
+//  console.log("tok tok ", req.cookies.token)
+console.log("user in valid token ", req.user)
+if(req.query.email !== req.query.email){
+  return res.status(403).send({message:"forbidden access"})
+}
    if(req.query?.email){
     query = { email: req.query.email}
    }
